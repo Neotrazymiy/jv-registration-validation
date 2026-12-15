@@ -14,6 +14,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class RegistrationServiceImplTest {
+
+    private static final String VALID_LOGIN = "qweqweqwe@gmail.com";
+    private static final String VALID_PASSWORD = "qweqweqwe";
+    private static final Integer VALID_AGE = 19;
     private static RegistrationServiceImpl registrationService;
     private static StorageDaoImpl storageDao;
     private User user;
@@ -28,9 +32,9 @@ class RegistrationServiceImplTest {
     void setUp() {
         Storage.people.clear();
         user = new User();
-        user.setAge(19);
-        user.setLogin("qweqweqwe@gmail.com");
-        user.setPassword("qweqweqwe");
+        user.setAge(VALID_AGE);
+        user.setLogin(VALID_LOGIN);
+        user.setPassword(VALID_PASSWORD);
     }
 
     @Test
@@ -43,86 +47,112 @@ class RegistrationServiceImplTest {
     }
 
     @Test
-    void register_OldLogin_Exception() {
+    void register_OldLogin_NotOk() {
         storageDao.add(user);
+        notOkResult("This login already exists - " + user.getLogin());
+    }
+
+    @Test
+    void register_LoginNull_NotOk() {
+        user.setLogin(null);
+        notOkResult("User value can't be null");
+    }
+
+    @Test
+    void register_loginEmpty_NotOk() {
+        user.setLogin("");
+        notOkResult("Login should be more 5 symbols, but was - " + user.getLogin().length());
+    }
+
+    @Test
+    void register_loginLessSixSymbol_NotOk() {
+        user.setLogin("qweqw");
+        notOkResult("Login should be more 5 symbols, but was - " + user.getLogin().length());
+    }
+
+    @Test
+    void register_LoginSixSymbols_Ok() {
+        user.setLogin("qweqwe");
+        User newUser = registrationService.register(user);
+        assertNotNull(newUser);
+        assertEquals("qweqwe", user.getLogin());
+        assertTrue(Storage.people.contains(newUser));
+    }
+
+    @Test
+    void register_PasswordNull_NotOk() {
+        user.setPassword(null);
+        notOkResult("User value can't be null");
+    }
+
+    @Test
+    void register_PasswordEmpty_NotOk() {
+        user.setPassword("");
+        notOkResult("Password should be more 5 symbols, but was - " + user.getPassword().length());
+    }
+
+    @Test
+    void register_PasswordLessSixSymbol_NotOk() {
+        user.setPassword("qweqw");
+        notOkResult("Password should be more 5 symbols, but was - " + user.getPassword().length());
+    }
+
+    @Test
+    void register_PasswordThreeSymbols_NotOk() {
+        user.setPassword("qwe");
+        notOkResult("Password should be more 5 symbols, but was - " + user.getPassword().length());
+    }
+
+    @Test
+    void register_AgeNull_NotOk() {
+        user.setAge(null);
+        notOkResult("User value can't be null");
+    }
+
+    @Test
+    void register_PasswordSixSymbols_Ok() {
+        user.setPassword("qweqwe");
+        User newUser = registrationService.register(user);
+        assertNotNull(newUser);
+        assertEquals("qweqwe", user.getPassword());
+        assertTrue(Storage.people.contains(newUser));
+    }
+
+    @Test
+    void register_PasswordEightSymbols_Ok() {
+        user.setPassword("qweqweqw");
+        User newUser = registrationService.register(user);
+        assertNotNull(newUser);
+        assertEquals("qweqweqw", user.getPassword());
+        assertTrue(Storage.people.contains(newUser));
+    }
+
+    @Test
+    void register_AgeLessSixValue_NotOk() {
+        user.setAge(5);
+        notOkResult("Age should be more 17, but was - " + user.getAge());
+    }
+
+    @Test
+    void register_AgeNegativeValue_NotOk() {
+        user.setAge(-1);
+        notOkResult("Age should be more 17, but was - " + user.getAge());
+    }
+
+    @Test
+    void register_SuitableAge_Ok() {
+        user.setAge(18);
+        User newUser = registrationService.register(user);
+        assertNotNull(newUser);
+        assertEquals(18, newUser.getAge());
+        assertTrue(Storage.people.contains(newUser));
+    }
+
+    private void notOkResult(String message) {
+        int sizeBefore = Storage.people.size();
         RuntimeException exception = assertThrows(ValidException.class,
                 () -> registrationService.register(user));
-        assertEquals("This login already exists - " + user.getLogin(), exception.getMessage());
-    }
-
-    @Test
-    void register_LoginNull_Exception() {
-        user.setLogin(null);
-        RuntimeException exception = assertThrows(ValidException.class, () -> {
-            registrationService.register(user);
-        });
-        assertEquals("User value can't be null", exception.getMessage());
-    }
-
-    @Test
-    void register_loginEmpty_Exception() {
-        user.setLogin("");
-        RuntimeException exception = assertThrows(ValidException.class, () -> {
-            registrationService.register(user);
-        });
-        assertEquals("Login should be more 5 symbols, but was - " + user.getLogin().length(),
-                exception.getMessage());
-    }
-
-    @Test
-    void register_loginLessSixSymbol_Exception() {
-        user.setLogin("qweqw");
-        RuntimeException exception = assertThrows(ValidException.class, () -> {
-            registrationService.register(user);
-        });
-        assertEquals("Login should be more 5 symbols, but was - " + user.getLogin().length(),
-                exception.getMessage());
-    }
-
-    @Test
-    void register_PasswordNull_Exception() {
-        user.setPassword(null);
-        RuntimeException exception = assertThrows(ValidException.class, () -> {
-            registrationService.register(user);
-        });
-        assertEquals("User value can't be null", exception.getMessage());
-    }
-
-    @Test
-    void register_PasswordEmpty_Exception() {
-        user.setPassword("");
-        RuntimeException exception = assertThrows(ValidException.class, () -> {
-            registrationService.register(user);
-        });
-        assertEquals("Password should be more 5 symbols, but was - " + user.getPassword().length(),
-                exception.getMessage());
-    }
-
-    @Test
-    void register_PasswordLessSixSymbol_Exception() {
-        user.setPassword("qweqw");
-        RuntimeException exception = assertThrows(ValidException.class, () -> {
-            registrationService.register(user);
-        });
-        assertEquals("Password should be more 5 symbols, but was - " + user.getPassword().length(),
-                exception.getMessage());
-    }
-
-    @Test
-    void register_AgeNull_Exception() {
-        user.setAge(null);
-        RuntimeException exception = assertThrows(ValidException.class, () -> {
-            registrationService.register(user);
-        });
-        assertEquals("User value can't be null", exception.getMessage());
-    }
-
-    @Test
-    void register_AgeLessSixValue_Exception() {
-        user.setAge(5);
-        RuntimeException exception = assertThrows(ValidException.class, () -> {
-            registrationService.register(user);
-        });
-        assertEquals("Age should be more 17, but was - " + user.getAge(), exception.getMessage());
+        assertEquals(message, exception.getMessage());
+        assertEquals(sizeBefore, Storage.people.size());
     }
 }
